@@ -69,6 +69,46 @@ TEST(UnitTest_Utils, timeFormat) {
     EXPECT_EQ("02:01:00 1970-01-01", timeFormat(time, "%X %Y-%m-%d", true));
 }
 
+TEST(UnitTest_Utils, FloatingPositiveNumbersEqual) {
+	EXPECT_TRUE(floatingEqual(1.0f, 1.0f));
+	EXPECT_TRUE(floatingEqual(1.2345f, 1.2345f));
+	EXPECT_TRUE(floatingEqual(100.0f, 100.00001f));
+}
+
+TEST(UnitTest_Utils, FloatingNegativeNumbersEqual) {
+	EXPECT_TRUE(floatingEqual(-1.0f, -1.0f));
+	EXPECT_TRUE(floatingEqual(-1.2345f, -1.2345f));
+	EXPECT_TRUE(floatingEqual(-100.0f, -100.00001f));
+}
+
+TEST(UnitTest_Utils, FloatingNumbersNotEqual) {
+	EXPECT_FALSE(floatingEqual(1.0f, 1.1f));
+	EXPECT_FALSE(floatingEqual(-1.0f, 1.0f));
+	EXPECT_FALSE(floatingEqual(1.23f, 1.24f));
+}
+
+TEST(UnitTest_Utils, FloatingEqualZeroTests) {
+	EXPECT_TRUE(floatingEqual(0.0f, 0.0f));
+	EXPECT_FALSE(floatingEqual(0.0f, 1.0f));
+	EXPECT_FALSE(floatingEqual(1.0f, 0.0f));
+	EXPECT_FALSE(floatingEqual(0.0f, -1.0f));
+	EXPECT_FALSE(floatingEqual(-1.0f, 0.0f));
+	EXPECT_TRUE(floatingEqual(0.0f, 0.0000001f));
+}
+
+TEST(UnitTest_Utils, FloatingEqualEdgeCases) {
+	EXPECT_FALSE(floatingEqual(1.0f, 1.001f));
+	EXPECT_TRUE(floatingEqual(1.0f, 1.000001f));
+	EXPECT_FALSE(floatingEqual(10000.0f, 10001.0f));
+}
+
+TEST(UnitTest_Utils, toLower_empty) {
+	EXPECT_EQ("", toLower(""));
+}
+
+TEST(UnitTest_Utils, toLower_lower_case) {
+	EXPECT_EQ("lower", toLower("lower"));
+}
 
 TEST(UnitTest_Utils, toLower_upper_case) {
 	EXPECT_EQ("upper", toLower("UPPER"));
