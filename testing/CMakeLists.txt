@@ -8,6 +8,7 @@ set(SOURCE_FILES
 	"cycletest.cc"
 	"fixednotegraphscalertest.cc"
 	"microphones_test.cc"
+	"mock_window.cc"
 	"notegraphscalerfactorytest.cc"
 	"songparserfactorytest.cc"
 	"smsongparsertest.cc"
@@ -18,6 +19,7 @@ set(SOURCE_FILES
 
 	"main.cc"
 	"printer.cc"
+	"screenpos.cc"
 	"stubs.cc"
 )
 set(GAME_SOURCES
@@ -28,6 +30,8 @@ set(GAME_SOURCES
 	"../game/execname.cc"
 	"../game/fixednotegraphscaler.cc"
 	"../game/fs.cc"
+	"../game/graphic/glshader.cc"
+	"../game/graphic/glutil.cc"
 	"../game/image.cc"
 	"../game/log.cc"
 	"../game/microphones.cc"
@@ -95,6 +99,14 @@ if(GTest_FOUND)
 	target_link_libraries(performous_test PRIVATE $<IF:$<NOT:$<BOOL:${SPDLOG_FMT_EXTERNAL_HO}>>,fmt::fmt,fmt::fmt-header-only> spdlog::spdlog_header_only)
 
 	target_include_directories(performous_test PRIVATE ".." "../game" "${Performous_BINARY_DIR}/game")
+
+	find_package(LibEpoxy 1.2 REQUIRED)
+	target_include_directories(performous_test SYSTEM PRIVATE ${LibEpoxy_INCLUDE_DIRS})
+	target_link_libraries(performous_test PRIVATE ${LibEpoxy_LIBRARIES})
+
+if(WIN32)
+	add_definitions("-DEPOXY_SHARED")
+endif()
 
 	if(WIN32 AND MSVC)
 #		target_compile_options(performous_test PUBLIC /WX)

@@ -17,10 +17,6 @@ struct SDL_Window;
 class FBO;
 class Game;
 
-float screenW();
-float screenH();
-static inline float virtH() { return float(screenH()) / screenW(); }
-
 /// handles the window
 class Window {
 	enum class Stereo3dType {RedCyan = 0, GreenMagenta = 1, OverUnder = 2};
@@ -66,6 +62,12 @@ class Window {
 	void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke, glmath::vec4 const& newFill, glmath::vec4 const& newStroke);
 	void updateLyricHighlight(glmath::vec4 const& fill, glmath::vec4 const& stroke);
 	void updateTransforms();
+
+	static float screenW();
+	static float screenH();
+	
+	/// AR-adjust for horizontal and vertical coordinates.
+	static float virtH() { return screenH() / screenW(); }
 
   private:
 	void setWindowPosition(const Sint32& x, const Sint32& y);
