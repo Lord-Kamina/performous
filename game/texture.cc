@@ -38,6 +38,45 @@ YScreenPos Dimensions::screenY() const {
 	throw std::logic_error("Dimensions::screenY(): unknown m_screenYAnchor value");
 }
 
+Dimensions::InitStates Dimensions::initialized() const {
+	bool _ar = !floatingEqual(m_ar, 0.0f);
+	bool _w = !floatingEqual(m_w, 0.0f);
+	bool _h = !floatingEqual(m_h, 0.0f);
+
+	if (_ar && _w && _h) return InitStates::ALL;
+	if (_w && _h) return InitStates::HEIGHTWIDTH;
+	if (_ar) return InitStates::AR;
+	return InitStates::NONE;
+}
+
+Dimensions& Dimensions::fitInternal(XScreenPos w, YScreenPos h, bool outside) {
+	float xRatio, yRatio, factor;
+	float containerWidth = w;
+	float containerHeight = h.rawValue();
+
+	switch (initialized()) {
+		case InitStates::NONE: return *this; // No-op if uninitialized.
+		case InitStates::ALL: [[fallthrough]];
+		case InitStates::HEIGHTWIDTH:
+			xRatio = containerWidth / m_w;
+			yRatio = containerHeight / m_h.rawValue();
+			break;
+		case InitStates::AR: // Use dummy height and width, we only care about AR.
+			m_h = h;
+			yRatio = 1.0f;
+			xRatio = yRatio * m_ar;
+			m_w = h * m_ar;
+			break;
+	}
+	if (outside) {
+		factor = std::fmax(xRatio, yRatio);
+	}
+	else {
+		factor = std::fmin(xRatio, yRatio);
+	}
+	m_w *= factor;
+	m_h *= factor;
+	return *this;
 }
 
 struct Job {
@@ -157,7 +196,6 @@ template <typename T> void loader(T* target, fs::path const& name) {
 	// Temporarily add 1x1 pixel black texture
 	Bitmap bitmap;
 	bitmap.fmt = pix::Format::RGB;
-	bitmap.resize(1, 1);
 	target->load(bitmap);
 	// Ask the loader to retrieve the image
 	ldr->push(target, Job(name, [target](Bitmap& bitmap){ target->load(bitmap); }));
@@ -201,7 +239,9 @@ void Texture::load(Bitmap const& bitmap, bool isText) {
 	// Initialize dimensions
 	m_width = static_cast<float>(bitmap.width);
 	m_height = static_cast<float>(bitmap.height);
-	dimensions = Dimensions(bitmap.ar).fixedWidth(1.0f);
+	if (!floatingEqual(bitmap.ar, 0.0f) || (!floatingEqual(bitmap.width, 0.0f) && !floatingEqual(bitmap.height, 0.0f))) {
+		dimensions = Dimensions(bitmap.ar).middle().center().fitInside(1.0f, 1.0f);
+	}
 	m_premultiplied = bitmap.linearPremul;
 
 	glActiveTexture(GL_TEXTURE0);
