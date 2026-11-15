@@ -4,6 +4,7 @@
 #include "configuration.hh"
 #include "image.hh"
 #include "log.hh"
+#include "graphic/window.hh"
 
 #include <librsvg/rsvg.h>
 #include <cstdint>
@@ -45,22 +46,23 @@ void loadSVG(Bitmap& bitmap, fs::path const& filename) {
 		svg_width = svg_rect.width;
 		svg_height = svg_rect.height;
 	}
-	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * factor)), static_cast<unsigned>(std::ceil(svg_height * factor)));
 #else //functions are deprecated since 2.46
 	// Get SVG dimensions
 	RsvgDimensionData svgDimension;
 	rsvg_handle_get_dimensions(svgHandle.get(), &svgDimension);
 	// Prepare the pixel buffer
-	float width = std::ceil(static_cast<float>(svgDimension.width)*factor);
-	float height = std::ceil(static_cast<float>(svgDimension.height)*factor);
-	bitmap.resize(static_cast<unsigned>(width), static_cast<unsigned>(height));
+	float svg_width = static_cast<float>(svgDimension.width);
+	float svg_height = static_cast<float>(svgDimension.height);
 #endif
+	float cairoScale = Window::hiDPIScale();
+	bitmap.resize(static_cast<unsigned>(std::ceil(svg_width * factor * cairoScale)), static_cast<unsigned>(std::ceil(svg_height * factor * cairoScale)));
 	bitmap.fmt = pix::Format::INT_ARGB;
 	bitmap.linearPremul = true;
 	// Raster with Cairo
 	std::shared_ptr<cairo_surface_t> surface(
 	  cairo_image_surface_create_for_data(&bitmap.buf[0], CAIRO_FORMAT_ARGB32, static_cast<int>(bitmap.width), static_cast<int>(bitmap.height), static_cast<int>(bitmap.width * 4)),
 	  cairo_surface_destroy);
+	  cairo_surface_set_device_scale(surface.get(), cairoScale, cairoScale);
 	std::shared_ptr<cairo_t> dc(cairo_create(surface.get()), cairo_destroy);
 	cairo_scale(dc.get(), factor, factor);
 #if LIBRSVG_MAJOR_VERSION >= 2 && LIBRSVG_MINOR_VERSION >= 52

@@ -216,10 +216,10 @@ void ScreenPlaylist::drawMenu() {
 	const float txth = th.option_selected.h();
 	const float step = txth * 0.85f;
 	const float h = static_cast<float>(overlay_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos x = -w * .5f + step;
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
 	w = 0;
@@ -235,7 +235,7 @@ void ScreenPlaylist::drawMenu() {
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0).screenBottom(-0.12f);
+		th.comment.dimensions.middle().screenBottom(-0.12f);
 		th.comment.draw(window, cur->getComment());
 	}
 	overlay_menu.dimensions.stretch(w, h);
@@ -246,7 +246,7 @@ void ScreenPlaylist::draw_menu_options() {
 	// Variables used for positioning and other stuff
 	float wcounter = 0.0f;
 	const unsigned showopts = 7; // Show at most 8 options simultaneously
-	const float x = -0.35f; // x xcoordinate from screen center, the menu should be aligned left of the center therefore it´s negative.n
+	const XScreenPos x = -0.35f; // x xcoordinate from screen center, the menu should be aligned left of the center therefore it´s negative.n
 	const float start_y = -0.15f;
 	const float sel_margin = 0.04f;
 	const MenuOptions &opts = songlist_menu.getOptions();

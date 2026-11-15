@@ -929,7 +929,7 @@ void GuitarGraph::drawNeckStuff(double time) {
 		}
 		// Fret buttons on cursor
 		for (unsigned fret = m_drums; fret < m_pads; ++fret) {
-			float x = getFretX(fret);
+			XScreenPos x = getFretX(fret);
 			float l = static_cast<float>(m_pressed_anim[fret + !m_drums].get());
 			// The note head
 			{
@@ -956,14 +956,14 @@ void GuitarGraph::drawNeckStuff(double time) {
 		}
 		Texture* ftex = &m_flame;
 		if (m_starpower.get() > 0.01f) ftex = &m_flame_godmode;
-		float x = getFretX(fret);
+		XScreenPos x = getFretX(fret);
 		for (auto it = m_flames[fret].begin(); it != m_flames[fret].end();) {
 			float flameAnim = static_cast<float>(it->get());
 			if (flameAnim == 1.0f) {
 				it = m_flames[fret].erase(it);
 				continue;
 			}
-			float h = flameAnim * 4.0f * fretWid;
+			YScreenPos h = flameAnim * 4.0f * fretWid;
 			UseTexture tblock(window, *ftex);
 			glutil::VertexArray va;
 			glmath::vec4 c(1.0f, 1.0f, 1.0f, 1.0f - flameAnim);
@@ -979,8 +979,8 @@ void GuitarGraph::drawNeckStuff(double time) {
 	UseShader us(getShader(window, "color"));
 	float maxsize = 1.5f;
 	float thickness = 0.12f;
-	float x = -2.5f - thickness;
-	float y = time2y(0.0f);
+	XScreenPos x = -2.5f - thickness;
+	YScreenPos y = time2y(0.0f);
 	float alpha = static_cast<float>(m_errorMeterFade.get());
 	float bgcol = static_cast<float>(m_errorMeterFlash.get());
 	// Indicator background
@@ -1033,7 +1033,7 @@ void GuitarGraph::draw(double time) {
 /// The times passed are normalized to [past, future]
 void GuitarGraph::drawNote(unsigned fret, Color color, double tBeg, double tEnd, float whammy, bool tappable, bool hit, double hitAnim, double releaseTime) {
 	auto& window = m_game.getWindow();
-	float x = getFretX(fret);
+	XScreenPos x = getFretX(fret);
 	unsigned drumsKickButtonId = to_underlying(input::ButtonId::DRUMS_KICK);
 	if (m_drums && fret == drumsKickButtonId) { // Bass drum? That's easy
 		if (hit || hitAnim > 0) return;	// Hide it if it's hit
@@ -1117,15 +1117,15 @@ void GuitarGraph::drawDrumfill(double tBeg, double tEnd) {
 	auto& window = m_game.getWindow();
 
 	for (unsigned fret = m_drums; fret < m_pads; ++fret) { // Loop through the frets
-		float x = -2.0f + static_cast<float>(fret) - 0.5f * m_drums;
-		float yBeg = time2y(static_cast<float>(tBeg));
-		float yEnd = time2y(static_cast<float>(tEnd <= future ? tEnd : future));
+		XScreenPos x = -2.0f + static_cast<float>(fret) - 0.5f * m_drums;
+		YScreenPos yBeg = time2y(static_cast<float>(tBeg));
+		YScreenPos yEnd = time2y(static_cast<float>(tEnd <= future ? tEnd : future));
 		float tcEnd = tEnd <= future ? 0.0f : 0.25f;
 		Color c = color(fret);
 		UseTexture tblock(window, m_tail_drumfill);
 		glutil::VertexArray va;
 		vertexPair(va, x, yBeg, c, 1.0f); // First vertex pair
-		if (std::abs(yEnd - yBeg) > 4.0 * fretWid) {
+		if (std::abs(static_cast<float>(yEnd - yBeg)) > 4.0f * fretWid) {
 			float y = yBeg - 2.0f * fretWid;
 			vertexPair(va, x, y, c, 0.75f);
 			while ((y -= 10.0f * fretWid) > yEnd + 2.0f * fretWid)
@@ -1145,13 +1145,13 @@ void GuitarGraph::drawInfo(double time) {
 		using namespace glmath;
 		Transform trans(window, translate(vec3(0.0f, 0.0f, -0.5f)));  // Add some depth
 		double w = neckWidth();
-		float xcor = static_cast<float>(0.53f * w);
-		float h = static_cast<float>(0.15f * w);
+		XScreenPos xcor = static_cast<float>(0.53f * w);
+		YScreenPos h = static_cast<float>(0.15f * w);
 		// Draw scores
 		{
 			ColorTrans c(window, Color(0.1f, 0.3f, 1.0f, 0.9f));
 			m_scoreText->render(fmt::format("{:04d}", getScore()));
-			m_scoreText->dimensions().middle(-xcor).fixedHeight(h).screenBottom(-0.22f);
+			m_scoreText->dimensions().middle(-xcor).fixedHeight(h).screenBottom(-0.154f);
 			m_scoreText->draw(window);
 		}
 		// Draw streak counter
@@ -1159,7 +1159,7 @@ void GuitarGraph::drawInfo(double time) {
 			ColorTrans c(window, Color(0.6f, 0.6f, 0.7f, 0.95f));
 			m_streakText->render(std::to_string(unsigned(m_streak)) + "/"
 			  + std::to_string(unsigned(m_longestStreak)));
-			m_streakText->dimensions().middle(-xcor).fixedHeight(h*0.75f).screenBottom(-0.18f);
+			m_streakText->dimensions().middle(-xcor).fixedHeight(h*0.75f).screenBottom(-0.126f);
 			m_streakText->draw(window);
 		}
 	}
@@ -1167,13 +1167,13 @@ void GuitarGraph::drawInfo(double time) {
 	{
 		ColorTrans c(window, Color::alpha(static_cast<float>(std::abs(std::fmod(time, 1.0) - 0.5) * 2.0)));
 		if (canActivateStarpower()) {
-			m_text.dimensions.screenBottom(-0.02f).middle(-0.12f);
+			m_text.dimensions.screenBottom(-0.014f).middle(-0.12f);
 			if (!m_drums)
 				m_text.draw(window, _("God Mode Ready!"));
 			else if (m_dfIt != m_drumfills.end() && time >= m_dfIt->begin && time <= m_dfIt->end)
 				m_text.draw(window, _("Drum Fill!"));
 		} else if (m_solo) {
-			m_text.dimensions.screenBottom(-0.02f).middle(-0.03f);
+			m_text.dimensions.screenBottom(-0.014f).middle(-0.03f);
 			m_text.draw(window, _("Solo!"));
 		}
 	}

@@ -7,6 +7,7 @@
 #include "audio.hh"
 #include "i18n.hh"
 #include "game.hh"
+#include "log.hh"
 #include "graphic/color_trans.hh"
 
 ScreenPaths::ScreenPaths(Game &game, std::string const& name, Audio& audio, Songs& songs)
@@ -128,17 +129,17 @@ void ScreenPaths::generateMenuFromPath(fs::path path) {
 
 void ScreenPaths::draw() {
 	auto& window = getGame().getWindow();
-
+	m_theme->bg.dimensions.fitInside();
 	m_theme->bg.draw(window);
 
 	//draw menu:
 	{
-		m_theme->back_h.dimensions.fixedHeight(0.065f);
-		m_theme->back_h.dimensions.stretch(m_menu.dimensions.w(), m_theme->back_h.dimensions.h());
+// 		m_theme->back_h.dimensions.fixedHeight(0.065f);
+// 		m_theme->back_h.dimensions.stretch(m_menu.dimensions.w(), m_theme->back_h.dimensions.h());
 		const unsigned showopts = 13; // Show at most 8 options simultaneously
 		const float sel_margin = 0.04f;
-		const float x = -0.45f;
-		const float start_y = -0.15f;
+		const XScreenPos x = m_theme->bg.dimensions.x1() + 0.1f;
+		const YScreenPos start_y = -0.15f;
 		float wcounter = 0.0f;
 		const MenuOptions &opts = m_menu.getOptions();
 		int start_i = std::min(static_cast<int>(m_menu.curIndex() - 1), static_cast<int>(opts.size() - showopts + (m_menu.getSubmenuLevel() == 2 ? 1 : 0))); // Hack to counter side-effects from displaying the value inside the menu
@@ -148,8 +149,8 @@ void ScreenPaths::draw() {
 			if (i == m_menu.curIndex()) {
 				double selanim = m_selAnim.get() - start_i;
 				if (selanim < 0.0) { selanim = 0.0; }
-				m_theme->back_h.dimensions.left(x - sel_margin).center(static_cast<float>(start_y + selanim*0.08f));
-				m_theme->back_h.draw(window);
+// 				m_theme->back_h.dimensions.left(x - sel_margin).center(static_cast<float>(start_y + static_cast<float>(selanim*0.08)));
+// 				m_theme->back_h.draw(window);
 				// Draw the text, dim if option not available
 				{
 					ColorTrans c(window, Color::alpha(opt.isActive() ? 1.0f : 0.5f));
@@ -165,7 +166,8 @@ void ScreenPaths::draw() {
 			}
 		}
 	} //draw menu
-	m_theme->comment_bg.dimensions.center().screenBottom(-0.01f);
+	m_theme->comment_bg.dimensions.center().screenBottom(-0.01f).fixedWidth(1.0f);
+	SpdLogger::notice(LogSystem::IMAGE, "PATHS comment_bg.dimensions: dim: {}", m_theme->comment_bg.dimensions);
 	m_theme->comment_bg.draw(window);
 	m_theme->comment.dimensions.left(-0.48f).screenBottom(-0.028f);
 	m_theme->comment.draw(window, m_menu.current().getComment());

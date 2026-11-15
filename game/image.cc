@@ -97,7 +97,7 @@ void writePNG(fs::path const& filename, Bitmap const& img, unsigned stride) {
 	auto name = filename.string();
 	// We use PNG in a non-standard way, with premultiplied alpha, signified by .premul.png extension.
 	SpdLogger::debug(LogSystem::IMAGE, "Saving PNG file, path={}", name);
-
+	SpdLogger::debug(LogSystem::IMAGE, "img.width: {}, img.height: {}", img.width, img.height);
 	std::vector<png_bytep> rows(img.height);
 	// Determine color type and bytes per pixel
 	unsigned char bpp;
@@ -334,9 +334,11 @@ void Bitmap::crop(const unsigned width, const unsigned height, const unsigned x,
 	this->height = height;
 }
 
-void Bitmap::copyFromCairo(cairo_surface_t* surface) {
-	unsigned width = static_cast<unsigned>(cairo_image_surface_get_width(surface));
-	unsigned height = static_cast<unsigned>(cairo_image_surface_get_height(surface));
-	resize(width, height);
-	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
-}
+// void Bitmap::copyFromCairo(cairo_surface_t* surface) {
+// 	double scale;
+// 	cairo_surface_get_device_scale(surface.get(), scale, nullptr);
+// 	unsigned width = static_cast<unsigned>(cairo_image_surface_get_width(surface) / scale);
+// 	unsigned height = static_cast<unsigned>(cairo_image_surface_get_height(surface) / scale);
+// 	resize(width, height);
+// 	std::memcpy(&buf[0], cairo_image_surface_get_data(surface), buf.size());
+// }

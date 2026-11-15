@@ -4,6 +4,7 @@
 #include "texture.hh"
 #include "unicode.hh"
 #include "graphic/size.hh"
+#include "graphic/window.hh"
 #include <memory>
 #include <string>
 #include <vector>
@@ -147,7 +148,7 @@ public:
 	void draw(Window&, std::vector<TZoomText>& _text, bool lyrics = false);
 	/// draw text with alpha
 	void draw(Window&, std::string _text);
-	Size measure(std::string const& text);
+	Size measure(std::string const& text, bool updateDimensions = false);
 	/// sets highlight
 	void setHighlight(fs::path const& themeFile);
 	/// width
@@ -158,14 +159,16 @@ public:
 	float h() const { return m_texture_height; }
 	/// set align
 	void setAlign(Align align) { m_align = align; }
+	std::string const& getText() const { return m_cache_text; }
 
+	Dimensions& containedDim() { return m_opengl_text.front()->dimensions(); }
 private:
 	std::vector<std::unique_ptr<OpenGLText>> m_opengl_text;
 	Align m_align;
-	float m_x;
-	float m_y;
-	float m_width;
-	float m_height;
+	XScreenPos m_x;
+	YScreenPos m_y;
+	XScreenPos m_width;
+	YScreenPos m_height;
 	float m_factor;
 	float m_texture_width;
 	float m_texture_height;

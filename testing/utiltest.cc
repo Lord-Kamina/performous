@@ -70,36 +70,36 @@ TEST(UnitTest_Utils, timeFormat) {
 }
 
 TEST(UnitTest_Utils, FloatingPositiveNumbersEqual) {
-	EXPECT_TRUE(floatingEqual(1.0f, 1.0f));
-	EXPECT_TRUE(floatingEqual(1.2345f, 1.2345f));
-	EXPECT_TRUE(floatingEqual(100.0f, 100.00001f));
+	EXPECT_TRUE(almostEqual(1.0f, 1.0f));
+	EXPECT_TRUE(almostEqual(1.2345f, 1.2345f));
+	EXPECT_TRUE(almostEqual(100.0f, 100.00001f));
 }
 
 TEST(UnitTest_Utils, FloatingNegativeNumbersEqual) {
-	EXPECT_TRUE(floatingEqual(-1.0f, -1.0f));
-	EXPECT_TRUE(floatingEqual(-1.2345f, -1.2345f));
-	EXPECT_TRUE(floatingEqual(-100.0f, -100.00001f));
+	EXPECT_TRUE(almostEqual(-1.0f, -1.0f));
+	EXPECT_TRUE(almostEqual(-1.2345f, -1.2345f));
+	EXPECT_TRUE(almostEqual(-100.0f, -100.00001f));
 }
 
 TEST(UnitTest_Utils, FloatingNumbersNotEqual) {
-	EXPECT_FALSE(floatingEqual(1.0f, 1.1f));
-	EXPECT_FALSE(floatingEqual(-1.0f, 1.0f));
-	EXPECT_FALSE(floatingEqual(1.23f, 1.24f));
+	EXPECT_FALSE(almostEqual(1.0f, 1.1f));
+	EXPECT_FALSE(almostEqual(-1.0f, 1.0f));
+	EXPECT_FALSE(almostEqual(1.23f, 1.24f));
 }
 
 TEST(UnitTest_Utils, FloatingEqualZeroTests) {
-	EXPECT_TRUE(floatingEqual(0.0f, 0.0f));
-	EXPECT_FALSE(floatingEqual(0.0f, 1.0f));
-	EXPECT_FALSE(floatingEqual(1.0f, 0.0f));
-	EXPECT_FALSE(floatingEqual(0.0f, -1.0f));
-	EXPECT_FALSE(floatingEqual(-1.0f, 0.0f));
-	EXPECT_TRUE(floatingEqual(0.0f, 0.0000001f));
+	EXPECT_TRUE(almostEqual(0.0f, 0.0f));
+	EXPECT_FALSE(almostEqual(0.0f, 1.0f));
+	EXPECT_FALSE(almostEqual(1.0f, 0.0f));
+	EXPECT_FALSE(almostEqual(0.0f, -1.0f));
+	EXPECT_FALSE(almostEqual(-1.0f, 0.0f));
+	EXPECT_TRUE(almostEqual(0.0f, 0.0000001f));
 }
 
 TEST(UnitTest_Utils, FloatingEqualEdgeCases) {
-	EXPECT_FALSE(floatingEqual(1.0f, 1.001f));
-	EXPECT_TRUE(floatingEqual(1.0f, 1.000001f));
-	EXPECT_FALSE(floatingEqual(10000.0f, 10001.0f));
+	EXPECT_FALSE(almostEqual(1.0f, 1.001f));
+	EXPECT_TRUE(almostEqual(1.0f, 1.000001f));
+	EXPECT_FALSE(almostEqual(10000.0f, 10001.0f));
 }
 
 TEST(UnitTest_Utils, toLower_empty) {

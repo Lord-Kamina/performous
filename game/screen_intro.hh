@@ -29,6 +29,7 @@ class ScreenIntro : public Screen {
 	SvgTxtTheme& getTextObject(std::string const& txt);
 
 	Audio& m_audio;
+	Texture m_test;
 	std::unique_ptr<ThemeIntro> theme;
 	Menu m_menu;
 	bool m_first;

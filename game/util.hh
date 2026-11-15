@@ -26,7 +26,7 @@ template <typename T> constexpr bool almostEqual(T lhs, T rhs) {
 		"Called almostEqual on a non floating-point type."
 	);
 	T tolerance;
-	if (sizeof(lhs) == 4) {
+	if constexpr (std::is_same_v<T, float>) {
 		tolerance = 0.00000012f;
 	}
 	else {
@@ -50,9 +50,6 @@ template <typename Numeric> struct MinMax {
 	explicit MinMax(Numeric min = std::numeric_limits<Numeric>::min(), Numeric max = std::numeric_limits<Numeric>::max()): min(min), max(max) {}
 	bool matches(Numeric val) const { return val >= min && val <= max; }
 };
-
-bool floatingEqual(const float lhs, const float rhs);
-bool floatingEqual(const double lhs, const double rhs);
 
 /** A convenient way for getting NaNs **/
 static inline constexpr double getNaN() { return std::numeric_limits<double>::quiet_NaN(); }

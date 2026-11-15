@@ -5,10 +5,11 @@
 #include "graphic/text_renderer.hh"
 #include "graphic/lyrics_color_trans.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 #include "fontconfig/fontconfig.h"
 #include "libxml++.hh"
 #include "log.hh"
-#include "util.hh"
+#include "screenpos.hh"
 
 #include <pango/pangocairo.h>
 
@@ -67,17 +68,19 @@ OpenGLText& OpenGLText::operator=(OpenGLText&& other) {
 }
 
 void OpenGLText::draw(Window& window) {
+	SpdLogger::notice(LogSystem::TEXT, "OpenGLText::draw(Window) -- text: {}, width: {:.4f}, isHiDPI: {}... calling m_texture->draw", m_text, getWidth(), Window::isHiDPI());
 	m_texture->draw(window);
 }
 
 void OpenGLText::draw(Window& window, Dimensions &_dim, TexCoords &_tex) {
 	m_texture->dimensions = _dim;
 	m_texture->tex = _tex;
+	SpdLogger::notice(LogSystem::TEXT, "OpenGLText::draw(Window, Dimensions, TexCoords) -- text: {}, width: {:.4f}, isHiDPI: {}, Dimensions: {}... calling m_texture->draw", m_text, getWidth(), Window::isHiDPI(), _dim);
 	m_texture->draw(window);
 }
 
 namespace {
-	void parseTheme(fs::path const& themeFile, TextStyle &_theme, float &_width, float &_height, float &_x, float &_y, SvgTxtTheme::Align& _align) {
+	void parseTheme(fs::path const& themeFile, TextStyle &_theme, XScreenPos &_width, YScreenPos &_height, XScreenPos &_x, YScreenPos &_y, SvgTxtTheme::Align& _align) {
 		xmlpp::Node::PrefixNsMap nsmap;
 		nsmap["svg"] = "http://www.w3.org/2000/svg";
 		xmlpp::DomParser dom(themeFile.string());
@@ -141,8 +144,9 @@ namespace {
 
 SvgTxtThemeSimple::SvgTxtThemeSimple(fs::path const& themeFile, float factor) : m_factor(factor) {
 	SvgTxtTheme::Align a;
-	float tmp;
-	parseTheme(themeFile, m_text, tmp, tmp, tmp, tmp, a);
+	XScreenPos tmp;
+	YScreenPos _tmp;
+	parseTheme(themeFile, m_text, tmp, _tmp, tmp, _tmp, a);
 }
 
 void SvgTxtThemeSimple::render(std::string const& text) {
@@ -161,11 +165,12 @@ void SvgTxtThemeSimple::draw(Window& window) {
 
 SvgTxtTheme::SvgTxtTheme(fs::path const& themeFile, float factor): m_align(), m_factor(factor) {
 	parseTheme(themeFile, m_textstyle, m_width, m_height, m_x, m_y, m_align);
-	dimensions.stretch(0.0f, 0.0f).middle(-0.5f + m_x / m_width).center((m_y - 0.5f * m_height) / m_width);
+	dimensions.stretch(0.0f, 0.0f).middle(-0.5f + m_x / m_width).center(YScreenPos(m_y - 0.5f * m_height) / m_width.rawValue());
 }
 
 void SvgTxtTheme::setHighlight(fs::path const& themeFile) {
-	float a,b,c,d;
+	XScreenPos a,c;
+	YScreenPos b,d;
 	Align e;
 	parseTheme(themeFile, m_textstyle_highlight, a, b, c, d, e);
 }
@@ -176,15 +181,19 @@ void SvgTxtTheme::draw(Window& window, std::string _text) {
 	t.string = _text;
 	t.factor = 1.0f;
 	tmp.push_back(t);
+	SpdLogger::info(LogSystem::TEXT, "SvgTxtTheme::draw(Window, std::string), text: {} - getWidth(): {:.4f}, getHeight: {:.4f}, dimensions: {}", _text, getWidth(), getHeight(), dimensions);
 	draw(window, tmp);
 }
 
 void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyrics) {
+	std::string logMsg{"SvgTxtTheme::draw(Window, std::vector<TZoomText>, bool)..."};
+
 	std::string tmp;
 
 	for (auto& zt: _text) {
 		tmp += zt.string;
 	}
+	fmt::format_to(std::back_inserter(logMsg), " m_cache_text: {}, tmp: {}", m_cache_text, tmp);
 
 	if (m_opengl_text.size() != _text.size() || m_cache_text != tmp) {
 		m_cache_text = tmp;
@@ -197,21 +206,33 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 	float text_x = 0.0f;
 	float text_y = 0.0f;
 	// First compute maximum height and whole length
+	std::string dimText = fmt::format("SvgTxtTheme::draw(Window, std::vector<TZoomText>, bool)... text: {0}, root: {1}", tmp, this->dimensions);
+
+// 	if (m_opengl_text.size() == 1) {
+// 		m_opengl_text.front()->dimensions() = this->dimensions;
+// 	}
+	
 	for (size_t i = 0; i < _text.size(); i++ ) {
+		fmt::format_to(std::back_inserter(dimText), "\n\n{2}text[{0}]: {1}", i,  m_opengl_text[i]->dimensions(), SpdLogger::newLineDec);
 		text_x += m_opengl_text[i]->getWidth();
 		text_y = std::max(text_y, m_opengl_text[i]->getHeight());
 	}
 
+	SpdLogger::warn(LogSystem::TEXT, "{}", dimText);
+	fmt::format_to(std::back_inserter(logMsg), ", text_x: {:.4f}, text_y: {:.4f}", text_x, text_y);
 	float texture_ar = text_x / text_y;
-	m_texture_width = std::min(0.96f, text_x / Window::screenW()); // targetWidth is defined in video_driver.cc, it's the base rendering width, used to project the svg onto a gltexture. currently we're targeting 1366x768 as base resolution.
+	m_texture_width = std::min(0.96f, text_x / (Window::screenW() / Window::hiDPIScale())); // this used to be targetWidth, which was the width of the "target" resolution. In practice, this controls how big text looks compared to the screen.
 	float position_x = dimensions.x1();
 
 	if (m_align == Align::CENTER) position_x -= 0.5f * m_texture_width;
 	if (m_align == Align::RIGHT) position_x -= m_texture_width;
-
+	
+	
 	if ((position_x + m_texture_width > 0.48f)) {
 		m_texture_width = (0.48f - position_x) ;
+		fmt::format_to(std::back_inserter(logMsg), ", corrected width: {:.4f}", m_texture_width);
 	}
+	SpdLogger::notice(LogSystem::TEXT, "{}", logMsg);
 	m_texture_height = m_texture_width / texture_ar; // Keep aspect ratio.
 	for (size_t i = 0; i < _text.size(); i++) {
 		float syllable_x = m_opengl_text[i]->getWidth();
@@ -235,11 +256,35 @@ void SvgTxtTheme::draw(Window& window, std::vector<TZoomText>& _text, bool lyric
 	}
 }
 
-Size SvgTxtTheme::measure(std::string const& text) {
-	auto width = 0.0f;
+Size SvgTxtTheme::measure(std::string const& text, bool updateDimensions) {
+	float width = 0.0f;
+	float height = 0.0f;
 
-	for (auto&& t : m_opengl_text)
+	for (auto const& t : m_opengl_text) {
 		width += t->getWidth();
-	return TextRenderer().measure(text, m_textstyle, m_factor) / width;
+		height = std::max(height, t->getHeight());
+	}
+	Size textSize = TextRenderer().measure(text, m_textstyle, m_factor);
+	if (almostEqual(width, 0.0f) || almostEqual(height, 0.0f)) {
+		width = textSize.width;
+		height = textSize.height;
+	}
+	width /= Window::hiDPIScale();
+	height /= Window::hiDPIScale();
+	float cairoScale = m_factor * Window::hiDPIScale();
+	SpdLogger::notice(LogSystem::TEXT, "SvgTxtTheme::measure(), text: {}, width: {:.4f}, height: {:.4f}, cairoScale: {:.4f}", text, width, height, cairoScale);
+	if (updateDimensions) {
+		if ((almostEqual(dimensions.w().rawValue(), 0.0f) || dimensions.w() < 0.0f) ||
+			(almostEqual(dimensions.h().rawValue(), 0.0f) || dimensions.h() < 0.0f) ||
+			(almostEqual(dimensions.ar(), 0.0f) || dimensions.ar() < 0.0f)) {
+				SpdLogger::notice(LogSystem::TEXT, "SvgTxtTheme::measure(), text: {}, will try to update texture width and height...", text);
+				float texture_ar = width / height;
+				m_texture_width = std::min(0.96f, width / (Window::screenW() / Window::hiDPIScale())); // this used to be targetWidth, which was the width of the "target" resolution. In practice, this controls how big text looks compared to the screen.
+				m_texture_height = m_texture_width / texture_ar; // Keep aspect ratio.
+				this->dimensions.ar(texture_ar).stretch(getWidth(), getHeight());
+		}
+	}
+	SpdLogger::notice(LogSystem::TEXT, "SvgTxtTheme::measure(), text: {}, Size -- width: {:.4f}, height: {:.4f}", text, textSize.width, textSize.height);
+	return textSize / width;
 }
 

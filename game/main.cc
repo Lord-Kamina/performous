@@ -152,7 +152,7 @@ void mainLoop(std::string const& songlist) {
 		Profiler prof("mainloop");
 		bool benchmarking = config["graphic/fps"].b();
 		if (songs.doneLoading == true && songs.displayedAlert == false) {
-			gm.dialog(fmt::format(_("Done Loading!\n Loaded {0} songs."), songs.loadedSongs()));
+			gm.dialog(fmt::format(_("Done Loading!\nLoaded {0} songs."), songs.loadedSongs()));
 			songs.displayedAlert = true;
 		}
 		if (g_take_screenshot) {
@@ -261,16 +261,16 @@ template <typename Container> void confOverride(Container const& c, std::string 
 
 void outputOptionalFeatureStatus();
 
-static void fatalError(const std::string &msg) {
-	auto errorMsg = fmt::format(
-	"{}"
-	"\nIf you think this is a bug in Performous, please report it at \n"
-	"  https://github.com/performous/performous/issues"
-	, msg);
-	auto title = "FATAL ERROR";
-	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, errorMsg.c_str(), nullptr);
-	SpdLogger::error(LogSystem::LOGGER, msg);
-}
+// static void fatalError(const std::string &msg) {
+// 	auto errorMsg = fmt::format(
+// 	"{}"
+// 	"\nIf you think this is a bug in Performous, please report it at \n"
+// 	"  https://github.com/performous/performous/issues"
+// 	, msg);
+// 	auto title = "FATAL ERROR";
+// 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, title, errorMsg.c_str(), nullptr);
+// 	SpdLogger::error(LogSystem::LOGGER, msg);
+// }
 
 int main(int argc, char** argv) {
 	std::srand(static_cast<unsigned>(std::time(nullptr)));
@@ -335,7 +335,7 @@ int main(int argc, char** argv) {
 	PathCache::pathBootstrap();
 	SpdLogger spdLogger(levelEnum);
 	Platform platform;
-	try {
+// 	try {
 		outputOptionalFeatureStatus();
 
 		readConfig();
@@ -371,11 +371,11 @@ int main(int argc, char** argv) {
 		// Run the game init and main loop
 		mainLoop(songlist);
 		SpdLogger::info(LogSystem::LOGGER, "Exiting normally.");
-	}
-	catch (EXCEPTION& e) {
-		fatalError(e.what());
-		return EXIT_FAILURE;
-	}
+// 	}
+// 	catch (EXCEPTION& e) {
+// 		fatalError(e.what());
+// 		return EXIT_FAILURE;
+// 	}
 	return EXIT_SUCCESS; // Do not remove. SDL_Main (which this function is called on some platforms) needs return statement.
 }
 

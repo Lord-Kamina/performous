@@ -51,6 +51,7 @@ void Menu::select(unsigned sel) {
 }
 
 void Menu::action(Game& game, int dir) {
+	if (this->empty()) return;
 	switch (current().type) {
 		case MenuOption::Type::OPEN_SUBMENU: {
 			SpdLogger::debug(LogSystem::LOGGER, "Selected menu option={}", current().getName());

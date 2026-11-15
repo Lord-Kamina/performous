@@ -24,8 +24,8 @@ namespace {
 	const float timescale = 12.0f; // Multiplier to get graphics units from time
 	const float texCoordStep = -0.25f; // Four beat lines per beat texture
 	// Note: t is difference from playback time so it must be in range [past, future]
-	float time2y(float t) { return timescale * (t - past) / (future - past); }
-	float time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
+	YScreenPos time2y(float t) { return timescale * (t - past) / (future - past); }
+	YScreenPos time2y(double t) { return timescale * (static_cast<float>(t) - past) / (future - past); }
 	float time2a(double t) {
 		float a = static_cast<float>(clamp(1.0 - t / future)); // Note: we want 1.0 alpha already at zero t.
 		return std::pow(a, 0.8f); // Nicer curve
@@ -471,9 +471,9 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 	double tEnd = note.note.end - time;
 	float arrow_i = note.note.note;
 	bool mine = note.note.type == Note::Type::MINE;
-	float x = panel2x(arrow_i);
-	float yBeg = time2y(tBeg);
-	float yEnd = time2y(tEnd);
+	XScreenPos x = panel2x(arrow_i);
+	YScreenPos yBeg = time2y(tBeg);
+	YScreenPos yEnd = time2y(tEnd);
 
 	// Did we hit it?
 	if (note.isHit && (note.releaseTime || std::abs(tEnd) < maxTolerance) && note.hitAnim.getTarget() == 0.0) {
@@ -500,7 +500,7 @@ void DanceGraph::drawNote(DanceNote& note, double time) {
 			glBufferSubData(GL_UNIFORM_BUFFER, m_uniforms.offset(), m_uniforms.size(), &m_uniforms);
 			// Draw begin
 			drawArrow(arrow_i, m_arrows_hold, 0.0f, 1.0f/3.0f);
-			if (yEnd - yBeg > 0) {
+			if (yEnd - yBeg > 0.0f) {
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(m_arrows_hold.type(), m_arrows_hold.id());
 				glutil::VertexArray va;
@@ -550,9 +550,9 @@ void DanceGraph::drawInfo(double /*time*/, Dimensions dimensions) {
 	if (!menuOpen()) {
 		auto& window = m_game.getWindow();
 		// Draw scores
-		m_text.dimensions.screenBottom(-0.35f).middle(0.32f * dimensions.w());
+		m_text.dimensions.screenBottom(-0.245f).middle(0.32f * dimensions.w());
 		m_text.draw(window, std::to_string(unsigned(getScore())));
-		m_text.dimensions.screenBottom(-0.32f).middle(0.32f * dimensions.w());
+		m_text.dimensions.screenBottom(-0.224f).middle(0.32f * dimensions.w());
 		m_text.draw(window, std::to_string(unsigned(m_streak)) + "/"
 		  + std::to_string(unsigned(m_longestStreak)));
 	}

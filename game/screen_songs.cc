@@ -13,6 +13,7 @@
 #include "util.hh"
 #include "playlist.hh"
 #include "graphic/video_driver.hh"
+#include "graphic/window.hh"
 
 #include "aubio/aubio.h"
 
@@ -257,7 +258,7 @@ void ScreenSongs::drawJukebox() {
 		if (!song.cover.empty()) cover = loadTextureFromMap(song.cover);
 		if (cover && !cover->empty()) {
 			Texture& s = *cover;
-			s.dimensions.left(theme->song.dimensions.x1()).top(theme->song.dimensions.y2() + 0.05f).fitInside(0.15f, 0.15f);
+			s.dimensions.left(theme->song.dimensions.x1()).top(theme->song.dimensions.y2() + 0.035f).fitInside(0.105f, 0.105f);
 			s.draw(window);
 		}
 		// Format && draw the song information text
@@ -344,7 +345,7 @@ void ScreenSongs::draw() {
 		// Draw song and order texts
 		theme->song.draw(window, songText);
 		theme->order.draw(window, orderText);
-		drawInstruments(Dimensions(1.0f).fixedHeight(0.09f).right(0.45f).screenTop(0.02f));
+		drawInstruments(Dimensions(1.0f).fixedHeight(0.063f).right(0.45f).screenTop(0.014f));
 		theme->hiscores.draw(window, hiscore);
 	}
 	// Menus on top of everything
@@ -447,7 +448,7 @@ void ScreenSongs::drawCovers() {
 		auto xtrans = [=](float offset) { return -0.2f + 0.20f * (pos + offset); };
 		// A cover is angled to a line between the surrounding gaps (offset +- 0.5 covers)
 		float angle = -std::atan2(ztrans(0.5f) - ztrans(-0.5f), xtrans(0.5f) - xtrans(-0.5f));
-		float y = 0.5f * Window::virtH();
+		YScreenPos y = 0.5f;
 		float x = xtrans(0.0f);
 		float z = ztrans(0.0f);
 		float c = 0.4f + 0.6f * highlightf(0.0f);
@@ -455,7 +456,7 @@ void ScreenSongs::drawCovers() {
 		using namespace glmath;
 		Transform trans(window, translate(vec3(x, y, z)) * rotate(angle, vec3(0.0f, 1.0f, 0.0f)));
 		ColorTrans c1(window, Color(c, c, c));
-		s.dimensions.middle().screenCenter().bottom().fitInside(0.17f, 0.17f);
+		s.dimensions.middle().screenCenter().bottom().fitInside(0.119f, 0.119f);
 		// Draw the cover normally
 		s.draw(window);
 		// Draw the reflection
@@ -475,7 +476,7 @@ void ScreenSongs::drawCovers() {
 		  translate(vec3(-0.35f + 0.06f * pos, 0.0f, 0.3f - 0.2f * pos))
 		  * rotate(-0.0f, vec3(0.0f, 1.0f, 0.0f))
 		);
-		s.dimensions.middle().screenBottom(-0.06f).fitInside(0.08f, 0.08f);
+		s.dimensions.middle().screenBottom(-0.06f).fitInside(0.056f, 0.056f);
 		s.draw(window);
 	}
 }
@@ -547,7 +548,7 @@ void ScreenSongs::drawInstruments(Dimensions dim) const {
 	}
 
 	UseTexture tex(getGame().getWindow(), *m_instrumentList);
-	float x = dim.x1();
+	XScreenPos x = dim.x1();
 	// dancing
 	if (have_dance) {
 		drawIcon(6, dim.left(x));
@@ -576,13 +577,13 @@ void ScreenSongs::drawMenu() {
 	ThemeInstrumentMenu& th = *m_menuTheme;
 	const auto cur = &m_menu.current();
 	float w = m_menu.dimensions.w();
-	const float txth = th.option_selected.h();
+	const YScreenPos txth = th.option_selected.h();
 	const float step = txth * 0.85f;
-	const float h = static_cast<float>(m_menu.getOptions().size()) * step + step;
-	float y = -h * .5f + step;
-	float x = -w * .5f + step;
+	const YScreenPos h = static_cast<float>(m_menu.getOptions().size()) * step + step;
+	YScreenPos y = -h * .5f + step;
+	XScreenPos x = -w * .5f + step;
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
 	w = 0;
@@ -598,7 +599,7 @@ void ScreenSongs::drawMenu() {
 		y += step;
 	}
 	if (cur->getComment() != "") {
-		th.comment.dimensions.middle(0).screenBottom(-0.12f);
+		th.comment.dimensions.middle().screenBottom(-0.084f);
 		th.comment.draw(window, cur->getComment());
 	}
 	m_menu.dimensions.stretch(w, h);

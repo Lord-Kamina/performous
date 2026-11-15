@@ -18,6 +18,8 @@ GLuint Window::m_vao = 0;
 GLuint Window::m_vbo = 0;
 GLint Window::bufferOffsetAlignment = -1;
 
+std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> Window::screen = {nullptr, &SDL_DestroyWindow};
+
 namespace {
 	float s_width;
 	float s_height;
@@ -75,8 +77,23 @@ namespace {
 float Window::screenW() { return s_width; }
 float Window::screenH() { return s_height; }
 
-Window::Window()
-: screen(nullptr, &SDL_DestroyWindow), glContext(nullptr, &SDL_GL_DeleteContext) {
+bool Window::isHiDPI() {
+	int w, h;
+	SDL_GetWindowSize(screen.get(), &w, &h);
+	bool ret = (w != Window::screenW() && h != Window::screenH());
+	return ret;
+}
+
+float Window::hiDPIScale() {
+	if (!isHiDPI()) return 1.0f;
+	int w, h;
+	SDL_GetWindowSize(screen.get(), &w, &h);
+	float ret = Window::screenH() / static_cast<float>(h);
+	SpdLogger::notice(LogSystem::TEXT, "Window::hiDPIScale()... w: {}, h: {}, nativeW: {:.2f}, nativeH: {:.2f}, result: {}, scale: {}", w, h, Window::screenW(), Window::screenH(), Window::isHiDPI(), ret);
+	return ret;
+}
+
+Window::Window(): glContext(nullptr, &SDL_GL_DeleteContext) {
 	m_system = std::make_unique<SDLSystem>();
 }
 
@@ -599,6 +616,7 @@ void Window::screenshot() {
 }
 
 Window::SDLSystem::SDLSystem() {
+	SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "0");
 	if (SDL_Init(SDL_INIT_VIDEO|SDL_INIT_JOYSTICK))
 		throw std::runtime_error(std::string("SDL_Init failed: ") + SDL_GetError());
 }

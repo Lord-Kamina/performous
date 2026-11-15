@@ -571,6 +571,7 @@ void ScreenSing::draw() {
 		// Background image
 		if (!m_background || m_background->empty()) m_background = std::make_unique<Texture>(m_backgrounds.getRandom());
 		ar = m_background->dimensions.ar();
+// 		if (almostEqual(ar, 0.0f)) throw std::runtime_error("FAIL. Trying to access dimensions before they're populated.");
 		if (ar > arMax || (m_video && ar > arMin)) fillBG(window);  // Fill white background to avoid black borders
 		m_background->draw(window);
 		// Webcam
@@ -703,7 +704,7 @@ void ScreenSing::drawMenu() {
 	float y = -h * .5f + step;
 	float x = -w * .5f + step;
 	// Background
-	th.bg.dimensions.middle(0).center(0).stretch(w, h);
+	th.bg.dimensions.middle().center().stretch(w, h);
 	th.bg.draw(window);
 	// Loop through menu items
 	w = 0;

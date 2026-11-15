@@ -89,10 +89,10 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 			dimensions.stretch(1.0f, 0.50f).center();
 			break;
 		case NoteGraph::Position::TOP:
-			dimensions.stretch(1.0f, 0.32f).bottom(0.0f);
+			dimensions.stretch(1.0f, 0.224f).bottom(0.0f);
 			break;
 		case NoteGraph::Position::BOTTOM:
-			dimensions.stretch(1.0f, 0.32f).top(0.0f);
+			dimensions.stretch(1.0f, 0.224f).top(0.0f);
 			break;
 		case NoteGraph::Position::LEFT:
 			dimensions.stretch(0.50f, 0.50f).center().left(-0.5f);
@@ -104,7 +104,7 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	m_max = static_cast<float>(m_nlTop.get() + 7.0f);
 	m_min = static_cast<float>(m_nlBottom.get() - 7.0f);
 	m_noteUnit = -dimensions.h() / std::max(48.0f * dimensions.h(), m_max - m_min);
-	m_baseY = -0.5f * (m_min + m_max) * m_noteUnit + dimensions.yc();
+	m_baseY = -0.35f * (m_min + m_max) * m_noteUnit + dimensions.yc();
 	m_baseX = static_cast<float>(baseLine - m_time * pixUnit + dimensions.xc());  // FIXME: Moving in X direction requires additional love (is b0rked now, keep it centered at zero)
 
 	// Fading notelines handing
@@ -122,11 +122,11 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 	for (auto it = m_songit; it != m_vocal.notes.end() && it->begin < m_time - (baseLine - 0.5f) / pixUnit; ++it) {
 		float player_star_offset = 0;
 		for (std::vector<Color>::const_iterator it_col = it->stars.begin(); it_col != it->stars.end(); ++it_col) {
-			float x = static_cast<float>(m_baseX + it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
-			float w = static_cast<float>((it->end - it->begin) * pixUnit - m_noteUnit * 2.0f); // width: including borders on both sides
+			XScreenPos x = m_baseX + static_cast<float>(it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
+			XScreenPos w = static_cast<float>((it->end - it->begin) * pixUnit - m_noteUnit * 2.0f); // width: including borders on both sides
 			float hh = -m_noteUnit;
-			float centery = m_baseY + (it->note + 0.4f) * m_noteUnit; // Star is 0.4 notes higher than current note
-			float centerx = x + w - (player_star_offset + 1.2f) * hh; // Star is 1.2 units from end
+			YScreenPos centery = m_baseY + (it->note + 0.4f) * m_noteUnit; // Star is 0.4 notes higher than current note
+			XScreenPos centerx = x + w - (player_star_offset + 1.2f) * hh; // Star is 1.2 units from end
 			float rot = static_cast<float>(std::remainder(time * 5.0, TAU)); // They rotate!
 			bool smallerNoteGraph = ((position == NoteGraph::Position::TOP) || (position == NoteGraph::Position::BOTTOM));
 			float zoom = (std::abs((rot-180) / 360.0f) * 0.8f + 0.6f) * (smallerNoteGraph ? 2.3f : 2.0f) * hh;
@@ -144,7 +144,7 @@ void NoteGraph::draw(Window& window, double time, Database const& database, Posi
 
 void NoteGraph::drawNotes(Window& window) {
 	// Draw note lines
-	m_notelines.draw(window, Dimensions().stretch(dimensions.w(), (m_max - m_min - 13) * m_noteUnit).middle(dimensions.xc()).center(dimensions.yc()), TexCoords(0.0f, (-m_min - 7.0f) / 12.0f, 1.0f, (-m_max + 6.0f) / 12.0f));
+	m_notelines.draw(window, Dimensions().stretch(dimensions.w(), (m_max - m_min - 13.0f) * m_noteUnit).middle(dimensions.xc()).center(dimensions.yc()), TexCoords(0.0f, (-m_min - 7.0f) / 12.0f, 1.0f, (-m_max + 6.0f) / 12.0f));
 
 	// Draw notes
 	for (auto it = m_songit; it != m_vocal.notes.end() && it->begin < m_time - (baseLine - 0.5f) / pixUnit; ++it) {
@@ -165,7 +165,8 @@ void NoteGraph::drawNotes(Window& window) {
 			case Note::Type::RAP: //handle RAP notes like freestyle for now
 			{
 				Dimensions dim;
-				dim.middle(static_cast<float>(m_baseX + 0.5f * (it->begin + it->end) * pixUnit)).center(static_cast<float>(m_baseY + it->note * m_noteUnit)).stretch(static_cast<float>(it->end - it->begin) * pixUnit, -m_noteUnit * 12.0f);
+				dim.middle(m_baseX + static_cast<float>(0.5f * (it->begin + it->end) * pixUnit)).center(m_baseY + static_cast<float>(it->note * m_noteUnit)).stretch(static_cast<float>(it->end - it->begin) * pixUnit, -m_noteUnit * 12.0f);
+				if (almostEqual(m_notebarfs.dimensions.ar(),0.0f)) throw std::runtime_error("FAIL. Trying to access dimensions before they're populated.");
 				float xoffset = static_cast<float>(0.1 * m_time / m_notebarfs.dimensions.ar());
 				m_notebarfs.draw(window, dim, TexCoords(xoffset, 0.0f, xoffset + dim.ar() / m_notebarfs.dimensions.ar(), 1.0f));
 				if (alpha > 0.0f) {
@@ -184,7 +185,7 @@ void NoteGraph::drawNotes(Window& window) {
 			default:
 				throw std::logic_error("Unknown note type: don't know how to render");
 		}
-		float x = static_cast<float>(m_baseX + it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
+		float x = m_baseX + static_cast<float>(it->begin * pixUnit + m_noteUnit); // left x coordinate: begin minus border (side borders -noteUnit wide)
 		float bar_height = barHeight();
 		float ybeg = m_baseY + (it->notePrev +bar_height) * m_noteUnit; // top y coordinate (on the one higher note line)
 		float yend = m_baseY + (it->note +bar_height) * m_noteUnit; // top y coordinate (on the one higher note line)
@@ -256,7 +257,7 @@ void NoteGraph::drawWaves(Window& window, Database const& database) {
 			// Now val contains the active note value. The following calculates note value for current freq:
 			val += Note::diff(val, MusicalScale(m_vocal.scale).setFreq(freq).getNote());
 			// Graphics positioning & animation:
-			float y = static_cast<float>(m_baseY + val * m_noteUnit);
+			float y = m_baseY + static_cast<float>(val * m_noteUnit);
 			double thickness = clamp(1.0 + pitch[idx].second / 60.0) + 0.5;
 			thickness *= NoteGraph::waveThickness() * (1.0 + 0.2 * std::sin(tex - 2.0 * texOffset)); // Further animation :)
 			thickness *= -m_noteUnit;
