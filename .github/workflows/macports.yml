@@ -208,17 +208,50 @@ jobs:
 
           echo buildfromsource ifneeded | sudo tee -a /opt/local/etc/macports/macports.conf
           echo keeplogs yes | sudo tee -a /opt/local/etc/macports/macports.conf
-          sudo port install -s icu gettext-runtime
 
           set +x
           set +e
-          sudo rm -rvf /opt/local/var/macports/build
 
+          try_binary_first cmake-bootstrap
+          set -e
 
+          sudo port -s install \
+            brotli \
+            bzip2 \
+            expat \
+            icu \
+            gettext \
+            libffi \
+            libiconv \
+            libpixman \
+            libunistring \
+            libtasn1 \
+            libxml2 \
+            zstd \
+            boost.version=${{ inputs.boost_version }}
+
+          set +e
           try_binary_first \
             autoconf \
             autoconf-archive \
             automake \
+            ncurses \
+            pkgconfig \
+            boost.version=${{ inputs.boost_version }}
+          set -e
+
+          sudo port -s install \
+            libidn2 \
+            libunistring \
+            nettle \
+            openssl \
+            pcre2 \
+            boost.version=${{ inputs.boost_version }}
+
+          set +e
+          sudo rm -rvf /opt/local/var/macports/build
+
+          try_binary_first \
             bison \
             cargo \
             cctools \
@@ -235,8 +268,6 @@ jobs:
             git \
             gmake \
             gnutar \
-            gnutls \
-            gperf \
             gtk-doc \
             itstool \
             meson \
@@ -245,7 +276,6 @@ jobs:
             ninja \
             p7zip \
             perl5 \
-            pkgconfig \
             python314 \
             py314-anytree \
             py314-build \
@@ -277,6 +307,14 @@ jobs:
             xmlto \
             yasm \
             boost.version=${{ inputs.boost_version }}
+          set -e
+
+          sudo port -s install \
+            glib2-bootstrap \
+            glib2 \
+            gnutls \
+            p11-kit \
+            boost.version=${{ inputs.boost_version }}
 
           set -x
           sudo port -s install ${MACOS_DEPS} boost.version=${{ inputs.boost_version }}
@@ -293,7 +331,7 @@ jobs:
           # Try to prevent inactive dependencies
           sudo port -N activate active boost.version=${{ inputs.boost_version }}
           sudo port setrequested gnutar
-          sudo port -N uninstall leaves || true
+          sudo port -N uninstall leaves and not glib2* || true
           sudo port -N uninstall inactive || true
           sudo port deactivate -f installed
           sudo port activate -f gnutar zstd boost.version=${{ inputs.boost_version }}
