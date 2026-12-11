@@ -216,6 +216,7 @@ jobs:
 
           try_binary_first cmake-bootstrap
           set -e
+          sudo port -f uninstall libpixman
 
           sudo port -s install \
             brotli \
@@ -225,7 +226,6 @@ jobs:
             gettext \
             libffi \
             libiconv \
-            libpixman \
             libunistring \
             libtasn1 \
             libxml2 \
@@ -242,11 +242,8 @@ jobs:
             boost.version=${{ inputs.boost_version }}
           set -e
 
-          sudo port -f uninstall libpixman libunistring || true 
-
           sudo port -s install \
             libidn2 \
-            libunistring \
             nettle \
             openssl \
             pcre2 \
@@ -317,6 +314,7 @@ jobs:
             glib2-bootstrap \
             glib2 \
             gnutls \
+            libpixman \
             p11-kit \
             boost.version=${{ inputs.boost_version }}
 
