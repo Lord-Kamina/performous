@@ -209,6 +209,8 @@ jobs:
           echo buildfromsource ifneeded | sudo tee -a /opt/local/etc/macports/macports.conf
           echo keeplogs yes | sudo tee -a /opt/local/etc/macports/macports.conf
 
+          cat /opt/local/etc/macports/variants.conf
+
           set +x
           set +e
 
@@ -382,7 +384,7 @@ jobs:
 
       - name: Verify installed dependencies
         run: |
-          sudo port activate -f installed boost.version=${{ inputs.boost_version }}
+          sudo port -d activate -f installed boost.version=${{ inputs.boost_version }}
           sudo port -v contents ${MACOS_DEPS}
 
       - name: Build package
