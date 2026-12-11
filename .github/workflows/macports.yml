@@ -240,6 +240,8 @@ jobs:
             boost.version=${{ inputs.boost_version }}
           set -e
 
+          sudo port -f uninstall libpixman libunistring || true 
+
           sudo port -s install \
             libidn2 \
             libunistring \
